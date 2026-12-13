@@ -214,6 +214,35 @@ bool parseAspect(const std::string& text, float& out)
     return out > 0.f;
 }
 
+// One axis of --image-offset: "120" / "-40" pixels, or "-15%" of the art's
+// size (stored as -0.15 with `relative` set).
+bool parseOffsetAxis(std::string text, float& out, bool& relative)
+{
+    relative = !text.empty() && text.back() == '%';
+    if (relative) text.pop_back();
+    if (text.empty()) return false;
+
+    try {
+        size_t used = 0;
+        out = std::stof(text, &used);
+        if (used != text.size()) return false;
+    } catch (...) {
+        return false;
+    }
+
+    if (relative) out /= 100.f;
+    return true;
+}
+
+// "X,Y" or a lone "X" (y stays 0).
+bool parseOffset(const std::string& text, float& x, float& y, bool& xRel, bool& yRel)
+{
+    const size_t sep = text.find(',');
+    y = 0.f, yRel = false;
+    if (!parseOffsetAxis(text.substr(0, sep), x, xRel)) return false;
+    return sep == std::string::npos || parseOffsetAxis(text.substr(sep + 1), y, yRel);
+}
+
 bool boolValue(const std::string& v) { return v != "off" && v != "false" && v != "0"; }
 
 // Plain seconds ("12.5"), "mm:ss(.ms)" ("4:52"), or "hh:mm:ss(.ms)"
@@ -660,6 +689,13 @@ Result parse(int argc, char* argv[], Options& out)
             else if (v == "mid") out.renderDetail = RenderDetail::Mid;
             else if (v == "high") out.renderDetail = RenderDetail::High;
             else r.fail("unknown --render-detail \"" + v + "\" (low, mid, high)");
+            continue;
+        }
+        if (n == "image-offset") {
+            const std::string v = r.value(n);
+            auto& o = out.output;
+            if (!parseOffset(v, o.imageOffsetX, o.imageOffsetY, o.imageOffsetXRelative, o.imageOffsetYRelative))
+                r.fail("bad --image-offset \"" + v + "\" (want X,Y in pixels or %, e.g. 20%,0 or -120,40)");
             continue;
         }
         if (n == "image-margin") { out.output.imageMargin = r.intValue(n); continue; }

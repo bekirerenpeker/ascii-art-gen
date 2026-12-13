@@ -62,6 +62,17 @@ struct ImageRenderOptions
     // both width and height ignores it, since that already fixes the shape.
     float aspect = 0.f;
 
+    // Nudges the art after align has placed it, for a subject that sits off
+    // centre in the source. Positive x moves right, positive y moves down.
+    // In pixels, or -- with offsetRelative set for that axis -- a fraction of
+    // the art's own fitted size, so "0.2" moves it a fifth of its width no
+    // matter what resolution it rendered at. Whatever is pushed past the
+    // canvas edge is cropped; the side it leaves is filled with backdrop.
+    float offsetX = 0.f;
+    float offsetY = 0.f;
+    bool offsetXRelative = false;
+    bool offsetYRelative = false;
+
     // Painted behind everything. Set this to whatever the cells' own background
     // was filled with, or the padding will not match the art it surrounds.
     RGB backgroundColor {0, 0, 0};
@@ -82,7 +93,8 @@ void render(const CellBuffer& buffer, const GlyphAtlas& atlas, Image& out);
 Image scale(const Image& src, int width, int height);
 
 Image compose(
-    const Image& src, int canvasW, int canvasH, Align align, RGB background, int margin = 0
+    const Image& src, int canvasW, int canvasH, Align align, RGB background, int margin = 0,
+    int shiftX = 0, int shiftY = 0
 );
 
 // render -> scale (per fit) -> compose (per align). What save() runs. `out` is

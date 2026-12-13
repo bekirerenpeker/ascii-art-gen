@@ -224,6 +224,7 @@ Three different sizes, and they're easy to confuse. They resolve **in this order
 | `--image-margin` | `N` | `0` | Pixels kept clear on every side |
 | `--image-scale` | `F` | `1.0` | Art size as a fraction of what's left |
 | `--image-aspect` | `R` | off | Reshape the final picture, e.g. `16:9` |
+| `--image-offset` | `X,Y` | `0,0` | Move the art after align, + is right/down. Pixels, or `%` of the art's own size |
 
 **`--image-aspect` only ever grows the canvas.** The short side is extended with backdrop �
 nothing cropped, art never resampled. It's the alternative to naming a pixel size: a square

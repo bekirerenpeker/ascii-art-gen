@@ -1126,6 +1126,10 @@ int renderTextToMedia(const Options& opts)
         .margin = opts.output.imageMargin,
         .scale = opts.output.imageScale,
         .aspect = opts.output.imageAspect,
+        .offsetX = opts.output.imageOffsetX,
+        .offsetY = opts.output.imageOffsetY,
+        .offsetXRelative = opts.output.imageOffsetXRelative,
+        .offsetYRelative = opts.output.imageOffsetYRelative,
     };
 
     if (!isVideo) {

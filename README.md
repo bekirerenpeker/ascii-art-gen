@@ -201,6 +201,10 @@ asciigen photo.jpg --preset wallpaper-center --image-align bottom-right \
                    --image-margin 80 --out ./out
 ```
 
+Subject off centre in the source? `--image-offset 20%` slides the art a fifth of its own
+width to the right (`X,Y`, pixels or `%`, positive is right/down); what goes past the edge is
+cropped and backdrop fills the gap.
+
 `--help sizing` has the full rules.
 
 ---

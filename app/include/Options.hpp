@@ -387,6 +387,14 @@ struct OutputOptions
     // resamples the art. 0 leaves its shape alone.
     float imageAspect = 0.f;
 
+    // --image-offset X,Y: moves the art after align, positive right/down. Each
+    // axis is pixels, or a percentage of the art's own size when written with
+    // a trailing %, stored here as a fraction with the matching flag set.
+    float imageOffsetX = 0.f;
+    float imageOffsetY = 0.f;
+    bool imageOffsetXRelative = false;
+    bool imageOffsetYRelative = false;
+
     // 0 fastest and largest, 9 slowest and smallest. stb's default is 8, which
     // makes PNG encoding the single most expensive stage of a normal run.
     int pngCompression = 8;

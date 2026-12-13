@@ -37,6 +37,8 @@ Three different sizes, resolved in this order. They are easy to confuse.
   --image-margin N      pixels kept clear on every side            (0)
   --image-scale F       art size as a fraction of what is left   (1.0)
   --image-aspect R      reshape the final picture, e.g. 16:9      (off)
+  --image-offset X,Y    move the art after align: pixels, or % of
+                        the art's size; + is right/down            (0,0)
 
   --image-aspect is the alternative to naming a pixel size. It grows the
   canvas to the shape you asked for and leaves the art exactly as rendered --

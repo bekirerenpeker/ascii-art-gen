@@ -73,6 +73,7 @@ PICTURE SIZE
   --image-margin N       pixels kept clear on every side           (0)
   --image-scale F        art size as a fraction of what is left  (1.0)
   --image-aspect R       reshape the final picture, e.g. 16:9        (off)
+  --image-offset X,Y     move the art after align, + is right/down (0,0)
 
   --image-scale    0.5  half size, lots of backdrop around it
                    0.7  a comfortable wallpaper inset
@@ -93,6 +94,19 @@ PICTURE SIZE
 
   Giving both --image-width and --image-height already fixes the shape, so
   --image-aspect is ignored then.
+
+  --image-offset slides the art across the canvas after everything else has
+  placed it -- for a subject that sits off centre in the source. Each axis is
+  pixels, or a percentage OF THE ART'S OWN SIZE with a trailing %, so the same
+  value works at any render resolution. A lone X leaves Y at 0.
+
+    --image-offset 20%        subject is a fifth too far left: move it right
+    --image-offset -15%,10%   left a bit and down a bit
+    --image-offset 0,-80      80 pixels up
+
+  Whatever is pushed past the canvas edge is cropped, and the side it leaves
+  behind is filled with backdrop. Pair it with --image-aspect or
+  --image-scale for room to move into without losing anything.
 
   margin, scale and align all work with no --image-width/--image-height:
   the canvas is then whatever the grid came out as.

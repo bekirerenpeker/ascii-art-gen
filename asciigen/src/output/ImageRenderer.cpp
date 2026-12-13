@@ -90,7 +90,8 @@ Image scale(const Image& src, int width, int height)
 }
 
 Image compose(
-    const Image& src, int canvasW, int canvasH, Align align, RGB background, int margin
+    const Image& src, int canvasW, int canvasH, Align align, RGB background, int margin,
+    int shiftX, int shiftY
 )
 {
     if (canvasW <= 0 || canvasH <= 0) return Image();
@@ -139,6 +140,11 @@ Image compose(
     case Align::Bottom: offY = m; break;
     case Align::BottomRight: offX = m + slackX, offY = m; break;
     }
+
+    // Applied on top of alignment. shiftY is screen-down positive, and y here
+    // counts up from the bottom, hence the subtraction.
+    offX += shiftX;
+    offY -= shiftY;
 
     // Negative offsets are how a picture larger than the canvas gets cropped, so
     // the visible span is clipped up front and each row copied whole. Note y
@@ -217,7 +223,8 @@ void renderToSize(const CellBuffer& buffer, const GlyphAtlas& atlas, ImageRender
     // all of this" -- scale and margin still have to work against that default
     // canvas, or asking for half size with no explicit picture size does nothing.
     const bool resizing = opts.width > 0 || opts.height > 0 || opts.margin > 0
-                       || opts.scale != 1.f || opts.aspect > 0.f;
+                       || opts.scale != 1.f || opts.aspect > 0.f || opts.offsetX != 0.f
+                       || opts.offsetY != 0.f;
     if (!resizing) return;   // `out` already holds the answer, reused in place
 
     // Rarer path (an explicit --image-width/height/scale/margin/aspect): still
@@ -257,7 +264,10 @@ void renderToSize(const CellBuffer& buffer, const GlyphAtlas& atlas, ImageRender
         else if (current > opts.aspect) finalH = (int)std::lround(finalW / opts.aspect);
     }
 
-    out = compose(natural, finalW, finalH, opts.align, opts.backgroundColor, margin);
+    const int shiftX = (int)std::lround(opts.offsetXRelative ? opts.offsetX * natural.width : opts.offsetX);
+    const int shiftY = (int)std::lround(opts.offsetYRelative ? opts.offsetY * natural.height : opts.offsetY);
+
+    out = compose(natural, finalW, finalH, opts.align, opts.backgroundColor, margin, shiftX, shiftY);
 }
 
 bool save(
