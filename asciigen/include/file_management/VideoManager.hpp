@@ -56,6 +56,15 @@ class VideoReader
 // not as a full open -- opens and immediately closes the demuxer.
 bool looksLikeVideo(const std::filesystem::path& filepath);
 
+// Decodes the first frame of anything FFmpeg can open, as a still image -- the
+// fallback ImageManager::loadImage uses for formats stb_image doesn't read
+// (WebP, TIFF, AVIF, JPEG 2000, QOI, ...). Same bottom-to-top row order as
+// loadImage. desiredChannels works the same as loadImage's: 1 grey, 2 grey +
+// alpha, 3 RGB, 4 RGBA, and 0 picks 4 if the source carries alpha, 3 if not,
+// so a transparent WebP still feeds --edge-alpha-outline. Empty Image on
+// failure; prints nothing, the caller decides what to say.
+Image loadStill(const std::filesystem::path& filepath, int desiredChannels = 0);
+
 // Encodes and muxes frames into one video file. Two codecs, chosen by the
 // output extension rather than a separate flag -- .mkv gets AV_CODEC_ID_FFV1
 // (genuinely lossless, encoded as planar RGB so not even chroma-subsampled --

@@ -7,6 +7,7 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/imgutils.h>
+#include <libavutil/pixdesc.h>
 #include <libswscale/swscale.h>
 }
 
@@ -100,6 +101,35 @@ bool openVideoStream(const std::filesystem::path& filepath, RawHandles& h, bool 
     return h.frame && h.packet;
 }
 
+// Pulls the next decoded frame of the chosen stream into h.frame, feeding the
+// decoder packets as it asks for them. False at end of stream or on an error.
+// Shared by VideoReader::nextFrame and loadStill so there is one decode loop.
+bool receiveFrame(RawHandles& h)
+{
+    for (;;) {
+        const int recvRet = avcodec_receive_frame(h.codec, h.frame);
+        if (recvRet == 0) return true;
+        if (recvRet != AVERROR(EAGAIN)) return false;   // AVERROR_EOF or a real error
+
+        if (h.flushedDecoder) return false;   // drained everything after EOF
+
+        const int readRet = av_read_frame(h.fmt, h.packet);
+        if (readRet < 0) {
+            avcodec_send_packet(h.codec, nullptr);   // flush: no more packets coming
+            h.flushedDecoder = true;
+            continue;
+        }
+
+        if (h.packet->stream_index != h.streamIndex) {
+            av_packet_unref(h.packet);
+            continue;
+        }
+
+        avcodec_send_packet(h.codec, h.packet);
+        av_packet_unref(h.packet);
+    }
+}
+
 VideoInfo computeInfo(const RawHandles& h)
 {
     VideoInfo info;
@@ -178,32 +208,10 @@ bool VideoReader::nextFrame(Image& out)
     ASCIIGEN_PROFILE("VideoReader::nextFrame", "io");
     RawHandles& h = m_impl->h;
 
-    for (;;) {
-        const int recvRet = avcodec_receive_frame(h.codec, h.frame);
-        if (recvRet == 0) {
-            convertFrame(h, h.frame, out);
-            av_frame_unref(h.frame);
-            return true;
-        }
-        if (recvRet != AVERROR(EAGAIN)) return false;   // AVERROR_EOF or a real error
-
-        if (h.flushedDecoder) return false;   // drained everything after EOF
-
-        const int readRet = av_read_frame(h.fmt, h.packet);
-        if (readRet < 0) {
-            avcodec_send_packet(h.codec, nullptr);   // flush: no more packets coming
-            h.flushedDecoder = true;
-            continue;
-        }
-
-        if (h.packet->stream_index != h.streamIndex) {
-            av_packet_unref(h.packet);
-            continue;
-        }
-
-        avcodec_send_packet(h.codec, h.packet);
-        av_packet_unref(h.packet);
-    }
+    if (!receiveFrame(h)) return false;
+    convertFrame(h, h.frame, out);
+    av_frame_unref(h.frame);
+    return true;
 }
 
 bool looksLikeVideo(const std::filesystem::path& filepath)
@@ -237,6 +245,51 @@ bool looksLikeVideo(const std::filesystem::path& filepath)
     if (fps <= 0.0) return true;   // a real duration but no frame rate to estimate a count from -- assume video
 
     return durationSeconds * fps > 1.5;   // meaningfully more than one frame's worth
+}
+
+Image loadStill(const std::filesystem::path& filepath, int desiredChannels)
+{
+    ASCIIGEN_PROFILE("VideoManager::loadStill", "io");
+
+    RawHandles h;
+    if (!openVideoStream(filepath, h, false)) return Image();
+    if (!receiveFrame(h)) return Image();
+
+    const AVFrame* frame = h.frame;
+    const int w = frame->width, ht = frame->height;
+    if (w <= 0 || ht <= 0) return Image();
+
+    // Alpha is kept when the source has it, the same as stb would: a transparent
+    // WebP or TIFF is exactly what --edge-alpha-outline exists for. Paletted
+    // formats keep their alpha inside the palette, so check for that too.
+    const AVPixFmtDescriptor* desc = av_pix_fmt_desc_get((AVPixelFormat)frame->format);
+    const bool hasAlpha = desc && (desc->flags & (AV_PIX_FMT_FLAG_ALPHA | AV_PIX_FMT_FLAG_PAL));
+
+    int channels = desiredChannels;
+    if (channels < 1 || channels > 4) channels = hasAlpha ? 4 : 3;
+
+    AVPixelFormat target = AV_PIX_FMT_RGB24;
+    switch (channels) {
+    case 1: target = AV_PIX_FMT_GRAY8; break;
+    case 2: target = AV_PIX_FMT_YA8; break;
+    case 4: target = AV_PIX_FMT_RGBA; break;
+    default: break;
+    }
+
+    SwsContext* sws = sws_getContext(
+        w, ht, (AVPixelFormat)frame->format, w, ht, target, SWS_BILINEAR, nullptr, nullptr, nullptr
+    );
+    if (!sws) return Image();
+
+    // Flipped on the way out like convertFrame does, so the result matches
+    // loadImage's bottom-to-top rows and nothing downstream can tell them apart.
+    Image out(w, ht, channels);
+    byte* dst[4] = {out.pixels + (size_t)(ht - 1) * w * channels, nullptr, nullptr, nullptr};
+    const int dstStride[4] = {-(w * channels), 0, 0, 0};
+    sws_scale(sws, frame->data, frame->linesize, 0, ht, dst, dstStride);
+    sws_freeContext(sws);
+
+    return out;
 }
 
 namespace {

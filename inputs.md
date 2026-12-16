@@ -68,7 +68,9 @@ matters more than it sounds — see [Why brightness is applied twice](#why-brigh
 |---|---|---|---|
 | `--input` | `PATH` | — | The picture to convert. Also accepted positionally |
 
-Formats: `png` `jpg` `bmp` `tga` `gif` `psd` `hdr` — whatever `stb_image` reads.
+Formats: `png` `jpg` `bmp` `tga` `gif` `psd` `hdr` `pnm` are read by `stb_image`; anything it
+can't read — `webp` `tiff` `avif` `jxl` `jp2` `qoi` `exr` `dpx` `pcx` `sgi` and more — falls back
+to FFmpeg as a one-frame decode. Transparency is kept either way.
 
 **Passthrough.** If the input ends in `.txt` or `.ans`, nothing is converted. The file is read
 and printed with the terminal put into the right mode first (VT escapes on, UTF-8 codepage on).

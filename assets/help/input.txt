@@ -10,7 +10,13 @@ asciigen -- input
   Paths are relative to wherever you ran the command, unless they are
   absolute.
 
-  Formats: png jpg bmp tga gif psd hdr
+  Formats: png jpg bmp tga gif psd hdr pnm  -- read directly, the fast path
+           webp tiff avif jxl jp2 qoi exr dpx pcx sgi ...  -- through FFmpeg
+
+  Anything stb_image can't read is handed to FFmpeg and decoded as a single
+  frame, so in practice any still format the bundled FFmpeg build knows
+  works. Transparency is kept either way, so --edge-alpha works on a
+  transparent WebP the same as on a PNG.
 
   Also accepts video (mp4, and in principle whatever container/codec the
   underlying FFmpeg build can decode -- verified so far against H.264-in-MP4).

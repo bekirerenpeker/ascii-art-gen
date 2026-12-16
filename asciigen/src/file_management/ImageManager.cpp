@@ -1,5 +1,6 @@
 #include "core/Profiler.hpp"
 #include "file_management/ImageManager.hpp"
+#include "file_management/VideoManager.hpp"
 #include "core/Image.hpp"
 #include "stb/stb_image_write.h"
 #include "stb/stb_image.h"
@@ -25,7 +26,13 @@ Image loadImage(std::filesystem::path filepath, int desiredChannels)
 
     if (!img.pixels) {
         img.width = img.height = img.depth = 0;
-        std::cout << "couldnt load image from " << filepath << "\n";
+        img.stbAllocated = false;
+
+        // stb covers the common formats and is the fast path. Anything it
+        // doesn't read (WebP, TIFF, AVIF, JPEG 2000, QOI, ...) goes to FFmpeg,
+        // which the video side already links, as a one-frame decode.
+        img = VideoManager::loadStill(filepath, desiredChannels);
+        if (!img.pixels) std::cout << "couldnt load image from " << filepath << "\n";
         return img;
     }
 
